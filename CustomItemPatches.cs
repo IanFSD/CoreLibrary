@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.UI;
+using DarkTonic.MasterAudio;
 using Toked.Crafting;
 
 namespace CoreLibrary
@@ -72,17 +74,7 @@ namespace CoreLibrary
                     // Play healing sound effect
                     try
                     {
-                        var soundManagerType = Type.GetType("SoundManager, Assembly-CSharp");
-                        if (soundManagerType != null)
-                        {
-                            var instanceProp = soundManagerType.GetProperty("Instance");
-                            var soundManager = instanceProp?.GetValue(null);
-                            if (soundManager != null)
-                            {
-                                var playSoundMethod = soundManagerType.GetMethod("PlaySoundHealing");
-                                playSoundMethod?.Invoke(soundManager, null);
-                            }
-                        }
+                        MasterAudio.PlaySound("herb_pickup");
                     }
                     catch (Exception soundEx)
                     {
@@ -92,16 +84,12 @@ namespace CoreLibrary
                     // Show green flash effect
                     try
                     {
-                        var imgFlashGreen = GameObject.Find("Canvas/Image Flash Green");
-                        if (imgFlashGreen != null)
+                        var flashImage = UIGameManager.Instance?.flashGreen;
+                        if (flashImage != null)
                         {
-                            var flashImage = imgFlashGreen.GetComponent<UnityEngine.UI.Image>();
-                            if (flashImage != null)
-                            {
-                                flashImage.enabled = true;
-                                flashImage.color = new Color(flashImage.color.r, flashImage.color.g, flashImage.color.b, 0.1f);
-                                player.StartCoroutine(FadeOutFlashGreen(flashImage));
-                            }
+                            flashImage.enabled = true;
+                            flashImage.color = new Color(flashImage.color.r, flashImage.color.g, flashImage.color.b, 0.1f);
+                            player.StartCoroutine(FadeOutFlashGreen(flashImage));
                         }
                     }
                     catch (Exception flashEx)
