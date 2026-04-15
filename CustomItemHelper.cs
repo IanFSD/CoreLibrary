@@ -6,49 +6,38 @@ using BepInEx.Logging;
 
 namespace CoreLibrary
 {
-    /// <summary>
-    /// Data structure for defining a custom item
-    /// </summary>
+
     public class CustomItemDefinition
     {
         public string ItemId { get; set; }
         public string ItemName { get; set; }
         public string ItemDescription { get; set; }
-        public int ItemType { get; set; } = 3; // Default: Health item
-        public int ItemCategory { get; set; } = 0; // Default: Medical
+        public int ItemType { get; set; } = 3; // Health item
+        public int ItemCategory { get; set; } = 0; // Medical
         public bool IsUsable { get; set; } = true;
         public bool IsStackable { get; set; } = false;
         public int MaxStack { get; set; } = 10;
-        public string SpriteSourceItemId { get; set; } // ID of existing item to copy sprite from
-        public Action<object> OnItemUsed { get; set; } // Callback when item is used
+        public string SpriteSourceItemId { get; set; } 
+        public Action<object> OnItemUsed { get; set; }
     }
 
-    /// <summary>
-    /// Data structure for defining a custom recipe
-    /// </summary>
     public class CustomRecipeDefinition
     {
         public string RecipeId { get; set; }
-        public string ItemId { get; set; } // The item this recipe creates
-        public int CraftStation { get; set; } = 1; // 1 = Workbench
-        public int RecipeItemType { get; set; } = 1; // 1 = Medicine
+        public string ItemId { get; set; }
+        public int CraftStation { get; set; } = 1; // 1 Workbench
+        public int RecipeItemType { get; set; } = 1; // 1 Medicine
         public int RecipeCategory { get; set; } = 0;
         public int CraftAmount { get; set; } = 1;
         public List<RecipeIngredient> Ingredients { get; set; } = new List<RecipeIngredient>();
     }
 
-    /// <summary>
-    /// Ingredient for a recipe
-    /// </summary>
     public class RecipeIngredient
     {
         public string MaterialId { get; set; }
         public int Amount { get; set; }
     }
 
-    /// <summary>
-    /// Helper for creating and registering custom items
-    /// </summary>
     public static class CustomItemHelper
     {
         private static ManualLogSource Logger => Plugin.Logger;
@@ -56,29 +45,24 @@ namespace CoreLibrary
         private static Dictionary<string, CustomRecipeDefinition> _registeredRecipes = new Dictionary<string, CustomRecipeDefinition>();
         private static bool _itemsInjected = false;
 
-        /// <summary>
-        /// Register a custom item definition
-        /// </summary>
         public static void RegisterItem(CustomItemDefinition itemDef)
         {
             if (_registeredItems.ContainsKey(itemDef.ItemId))
             {
-                Logger.LogWarning($"[CustomItems] Item {itemDef.ItemId} already registered, skipping");
+                Logger.LogWarning($"[CustomItems] Item {itemDef.ItemId} already registered");
                 return;
             }
 
             _registeredItems[itemDef.ItemId] = itemDef;
-            Logger.LogInfo($"[CustomItems] Registered item: {itemDef.ItemName} (ID: {itemDef.ItemId})");
+            Logger.LogInfo($"[CustomItems] Registered Item: {itemDef.ItemId})");
         }
 
-        /// <summary>
-        /// Register a custom recipe definition
-        /// </summary>
+
         public static void RegisterRecipe(CustomRecipeDefinition recipeDef)
         {
             if (_registeredRecipes.ContainsKey(recipeDef.RecipeId))
             {
-                Logger.LogWarning($"[CustomItems] Recipe {recipeDef.RecipeId} already registered, skipping");
+                Logger.LogWarning($"[CustomItems] Recipe {recipeDef.RecipeId} already registered");
                 return;
             }
 
@@ -86,26 +70,16 @@ namespace CoreLibrary
             Logger.LogInfo($"[CustomItems] Registered recipe: {recipeDef.RecipeId}");
         }
 
-        /// <summary>
-        /// Get a registered item definition
-        /// </summary>
         public static CustomItemDefinition GetItem(string itemId)
         {
             return _registeredItems.TryGetValue(itemId, out var item) ? item : null;
         }
 
-        /// <summary>
-        /// Get a registered recipe definition
-        /// </summary>
         public static CustomRecipeDefinition GetRecipe(string recipeId)
         {
             return _registeredRecipes.TryGetValue(recipeId, out var recipe) ? recipe : null;
         }
 
-        /// <summary>
-        /// Inject all registered items and recipes into the game
-        /// Called from DataManager.Awake patch
-        /// </summary>
         public static void InjectAllItems(DataManager dataManager)
         {
             if (_itemsInjected)
@@ -115,8 +89,6 @@ namespace CoreLibrary
 
             try
             {
-                Logger.LogInfo($"[CustomItems] Injecting {_registeredItems.Count} items and {_registeredRecipes.Count} recipes...");
-
                 foreach (var itemDef in _registeredItems.Values)
                 {
                     InjectItem(dataManager, itemDef);
@@ -137,9 +109,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Inject a single item into the game's ItemLibrary
-        /// </summary>
         private static void InjectItem(DataManager dataManager, CustomItemDefinition itemDef)
         {
             try
@@ -147,13 +116,12 @@ namespace CoreLibrary
                 var itemType = Type.GetType("Toked.Crafting.ItemScriptableObject, Assembly-CSharp");
                 if (itemType == null)
                 {
-                    Logger.LogError("[CustomItems] Could not find ItemScriptableObject type!");
+                    Logger.LogError("[CustomItems] Could not find ItemScriptableObject!");
                     return;
                 }
 
                 var item = ScriptableObject.CreateInstance(itemType);
 
-                // Set item properties
                 itemType.GetProperty("ID")?.SetValue(item, itemDef.ItemId);
                 itemType.GetProperty("Name")?.SetValue(item, itemDef.ItemName);
                 itemType.GetProperty("Description")?.SetValue(item, itemDef.ItemDescription);
@@ -173,11 +141,10 @@ namespace CoreLibrary
                     }
                 }
 
-                // Set localization IDs
                 itemType.GetProperty("ItemNameLocalizeId")?.SetValue(item, $"HealingItem/HealingItem{itemDef.ItemId}");
                 itemType.GetProperty("ItemDescriptionLocalizeId")?.SetValue(item, $"HealingItem/DscHealingItem{itemDef.ItemId}");
 
-                // Add to ItemLibrary
+                // Add to Library
                 var itemLibraryType = Type.GetType("Toked.Crafting.ItemLibraryScriptableObject, Assembly-CSharp");
                 var getMethod = typeof(DataManager).GetMethod("Get");
                 var getItemLibrary = getMethod.MakeGenericMethod(itemLibraryType);
@@ -206,9 +173,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Inject a single recipe into the game's CraftingRecipesLibrary
-        /// </summary>
         private static void InjectRecipe(DataManager dataManager, CustomRecipeDefinition recipeDef)
         {
             try
@@ -216,7 +180,7 @@ namespace CoreLibrary
                 var recipeType = Type.GetType("Toked.Crafting.CraftRecipeScriptableObject, Assembly-CSharp");
                 if (recipeType == null)
                 {
-                    Logger.LogError("[CustomItems] Could not find CraftRecipeScriptableObject type!");
+                    Logger.LogError("[CustomItems] Could not find CraftRecipeScriptableObject");
                     return;
                 }
 
@@ -231,7 +195,6 @@ namespace CoreLibrary
                 recipeType.GetProperty("ItemCraftId")?.SetValue(recipe, int.Parse(recipeDef.ItemId));
                 recipeType.GetProperty("UseCustomCraftingAction")?.SetValue(recipe, false);
 
-                // Set localization IDs
                 recipeType.GetProperty("ItemNameLocalizeId")?.SetValue(recipe, $"HealingItem/HealingItem{recipeDef.ItemId}");
                 recipeType.GetProperty("ItemDescriptionLocalizeId")?.SetValue(recipe, $"HealingItem/DscHealingItem{recipeDef.ItemId}");
 
@@ -262,7 +225,6 @@ namespace CoreLibrary
 
                 recipeType.GetProperty("CraftingIngredientsList")?.SetValue(recipe, ingredientsList);
 
-                // Copy sprite from the item
                 var itemDef = GetItem(recipeDef.ItemId);
                 if (itemDef != null && !string.IsNullOrEmpty(itemDef.SpriteSourceItemId))
                 {
@@ -273,7 +235,7 @@ namespace CoreLibrary
                     }
                 }
 
-                // Add to CraftingRecipesLibrary
+                // Add to Library
                 var craftingLibraryType = Type.GetType("Toked.Crafting.CraftingRecipesLibraryScriptableObject, Assembly-CSharp");
                 var getGenericMethod = getMethod.MakeGenericMethod(craftingLibraryType);
                 var craftingLibrary = getGenericMethod.Invoke(dataManager, null);
@@ -294,9 +256,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Get a sprite from an existing item in the game
-        /// </summary>
         private static Sprite GetSpriteFromItem(DataManager dataManager, string sourceItemId)
         {
             try

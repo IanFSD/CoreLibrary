@@ -8,9 +8,7 @@ using Toked.Crafting;
 
 namespace CoreLibrary
 {
-    /// <summary>
-    /// Patches for custom item integration
-    /// </summary>
+
     public static class CustomItemPatches
     {
         private static BepInEx.Logging.ManualLogSource Logger => Plugin.Logger;
