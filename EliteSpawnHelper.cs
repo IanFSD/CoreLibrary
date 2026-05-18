@@ -20,14 +20,10 @@ namespace CoreLibrary
         private static MethodInfo _spawnMethod = null;
         private static bool _spawnReflectionCached = false;
 
-        /// <param name="position">World position to spawn the elite</param>
-        /// <param name="eliteIndex">Optional: specific elite index to spawn (default: random)</param>
-        /// <returns>True if spawn was successful</returns>
         public static bool SpawnEliteAtPosition(Vector3 position, int eliteIndex = -1)
         {
             try
             {
-                // Cache reflection data on first call
                 if (!_spawnReflectionCached)
                 {
                     CacheSpawnReflectionData();
@@ -39,7 +35,6 @@ namespace CoreLibrary
                     return false;
                 }
 
-                // Get GameManager instance
                 var gameManagerInstance = _gameManagerInstanceProp.GetValue(null);
                 if (gameManagerInstance == null)
                 {
@@ -47,7 +42,6 @@ namespace CoreLibrary
                     return false;
                 }
 
-                // Get elite prefab list
                 var elitePrefabList = _elitePrefabField.GetValue(gameManagerInstance) as System.Collections.IList;
                 if (elitePrefabList == null || elitePrefabList.Count == 0)
                 {
@@ -55,7 +49,6 @@ namespace CoreLibrary
                     return false;
                 }
 
-                // Choose elite type
                 int chosenEliteIndex = eliteIndex >= 0 && eliteIndex < elitePrefabList.Count
                     ? eliteIndex
                     : UnityEngine.Random.Range(0, elitePrefabList.Count);
@@ -63,7 +56,6 @@ namespace CoreLibrary
                 var elitePrefab = elitePrefabList[chosenEliteIndex];
                 Logger.LogInfo($"[EliteSpawn] Spawning elite type {chosenEliteIndex} from {elitePrefabList.Count} available types at {position}");
 
-                // Get Fusion runner
                 var photonNetworking = NetworkHelper.GetPhotonNetworking();
                 if (photonNetworking == null)
                 {
@@ -80,7 +72,6 @@ namespace CoreLibrary
 
                 var localPlayer = _localPlayerProp.GetValue(runner);
 
-                // Build spawn parameters based on method signature
                 var paramCount = _spawnMethod.GetParameters().Length;
                 object[] spawnParams;
 
@@ -132,9 +123,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Gets the number of available elite types
-        /// </summary>
         public static int GetEliteTypeCount()
         {
             try
@@ -164,16 +152,11 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Caches reflection data for elite spawning on first use
-        /// </summary>
         private static void CacheSpawnReflectionData()
         {
             try
             {
-                Logger.LogInfo("[EliteSpawn] Caching reflection data (one-time setup)...");
 
-                // Cache GameManager type and instance property
                 _gameManagerType = Type.GetType("GameManager, Assembly-CSharp");
                 if (_gameManagerType == null)
                 {
@@ -188,7 +171,6 @@ namespace CoreLibrary
                     return;
                 }
 
-                // Cache elite prefab field
                 _elitePrefabField = _gameManagerType.GetField("_arrElitePrefab", BindingFlags.Public | BindingFlags.Instance);
                 if (_elitePrefabField == null)
                 {
@@ -196,7 +178,6 @@ namespace CoreLibrary
                     return;
                 }
 
-                // Cache runner field from PhotonNetworking
                 var photonNetworking = NetworkHelper.GetPhotonNetworking();
                 if (photonNetworking == null)
                 {
@@ -211,8 +192,6 @@ namespace CoreLibrary
                     Logger.LogError("[EliteSpawn] Could not find _runner field!");
                     return;
                 }
-
-                // Get runner instance to cache its properties/methods
                 var runner = _runnerField.GetValue(photonNetworking);
                 if (runner == null)
                 {
@@ -222,7 +201,6 @@ namespace CoreLibrary
 
                 var runnerType = runner.GetType();
 
-                // Cache LocalPlayer property
                 _localPlayerProp = runnerType.GetProperty("LocalPlayer");
                 if (_localPlayerProp == null)
                 {
@@ -230,7 +208,6 @@ namespace CoreLibrary
                     return;
                 }
 
-                // Cache Spawn method - try the known signature first
                 var allSpawnMethods = runnerType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                     .Where(m => m.Name == "Spawn").ToArray();
 

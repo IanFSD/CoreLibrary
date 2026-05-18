@@ -13,9 +13,6 @@ namespace CoreLibrary
     {
         private static BepInEx.Logging.ManualLogSource Logger => Plugin.Logger;
 
-        /// <summary>
-        /// Patch DataManager.Awake to inject custom items
-        /// </summary>
         [HarmonyPatch(typeof(DataManager), "Awake")]
         public static class DataManagerAwakePatch
         {
@@ -23,7 +20,6 @@ namespace CoreLibrary
             {
                 try
                 {
-                    Logger.LogInfo("[CustomItems] DataManager awakened, injecting custom items...");
                     CustomItemHelper.InjectAllItems(__instance);
                 }
                 catch (Exception ex)
@@ -33,9 +29,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Patch InventoryManager.FunctionItemUse to handle custom item usage
-        /// </summary>
         [HarmonyPatch(typeof(InventoryManager), "FunctionItemUse")]
         public static class InventoryManagerFunctionItemUsePatch
         {
@@ -58,18 +51,13 @@ namespace CoreLibrary
                     if (customItem == null)
                         return true; // Not a custom item, run original
 
-                    Logger.LogInfo($"[CustomItems] Using custom item: {customItem.ItemName}");
-
-                    // Call the custom item's OnItemUsed callback
                     if (customItem.OnItemUsed != null)
                     {
                         customItem.OnItemUsed(invObj);
                     }
 
-                    // Remove one from inventory
                     player.data.RemoveInventory(idxInventory);
 
-                    // Play healing sound effect
                     try
                     {
                         MasterAudio.PlaySound("herb_pickup");
@@ -79,7 +67,6 @@ namespace CoreLibrary
                         Logger.LogWarning($"[CustomItems] Could not play sound: {soundEx.Message}");
                     }
 
-                    // Show green flash effect
                     try
                     {
                         var flashImage = UIGameManager.Instance?.flashGreen;
@@ -125,9 +112,6 @@ namespace CoreLibrary
             }
         }
 
-        /// <summary>
-        /// Patch CraftingManager.CraftItem to handle custom item crafting
-        /// </summary>
         [HarmonyPatch(typeof(CraftingManager), "CraftItem")]
         public static class CraftingManagerCraftItemPatch
         {
@@ -147,14 +131,11 @@ namespace CoreLibrary
 
                     Logger.LogInfo($"[CustomItems] Crafting custom recipe: {recipeId}");
 
-                    // Remove materials
                     __instance.RemoveMaterial(craftRecipeSO.CraftingIngredientsList);
 
-                    // Create the custom item
                     var playerData = __instance.PlayerData;
                     var customId = int.Parse(customRecipe.ItemId);
 
-                    // Find empty inventory slot
                     int emptySlot = -1;
                     for (int i = 2; i < playerData.arrInventory.Count; i++)
                     {
@@ -200,12 +181,10 @@ namespace CoreLibrary
                             __instance.PlayerController.network.ExecAddInventory(customId, emptySlot, customRecipe.CraftAmount);
                         }
 
-                        Logger.LogInfo($"[CustomItems] Created {customItem.ItemName} at slot {emptySlot}");
                         return false;
                     }
 
                     // No space, spawn on ground
-                    Logger.LogInfo("[CustomItems] No inventory space, spawning on ground");
                     __instance.PlayerController.network.SetSpawnItemAmount(customId, __instance.PlayerController.weaponPos.position, customRecipe.CraftAmount, isSpread: true);
                     return false;
                 }
