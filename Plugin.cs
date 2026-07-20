@@ -2,6 +2,9 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 
+// CoreLibrary is infrastructure only — it does not change gameplay.
+[assembly: CoreLibrary.AffectsGameplay(false)]
+
 namespace CoreLibrary;
 
 [BepInPlugin("rer.wmo.mods.corelibrary", "Core Library", "1.0.0")]
