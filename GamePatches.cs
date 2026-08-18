@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using DarkTonic.MasterAudio;
 using _Modules.Player.Data;
@@ -142,7 +143,7 @@ namespace CoreLibrary
         }
     }
 
-    [HarmonyPatch(typeof(PlayerSkinData), nameof(PlayerSkinData.GetMaterialSkin))]
+    [HarmonyPatch(typeof(PlayerSkinData), nameof(PlayerSkinData.GetMaterialSkin), new Type[] { })]
     public static class PlayerSkinDataGetMaterialSkinFallback
     {
         [HarmonyPostfix]
